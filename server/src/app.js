@@ -1,3 +1,5 @@
+import account from "./routes/account.js";
+import { limitRequests } from "./middleware/limits.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -21,7 +23,9 @@ export function createApp() {
   if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
-  app.use("/api/auth", auth);
+  app.use("/api", limitRequests("api", 600, 60_000));
+  const limitAuth = limitRequests("auth", 45, 900_000);
+  app.use("/api/auth", (req, res, next) => req.method === "POST" ? limitAuth(req, res, next) : next(), account, auth);
   app.use("/api/users", users);
   app.use("/api/matches", matches);
   app.use("/api/connections", connections);

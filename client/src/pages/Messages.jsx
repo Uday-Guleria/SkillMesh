@@ -17,13 +17,27 @@ export default function Messages() {
   const [text, setText] = useState("");
   const box = useRef(null);
 
+  const current = useRef(activeId);
+  current.current = activeId;
+  const [cursor, setCursor] = useState(null);
+  const merge = (existing, items) => [...new Map([...existing, ...items].map(m => [m.id, m])).values()]
+    .sort((a,b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const older = async () => {
+    try {
+      const d = await api.get(`/messages/${activeId}?cursor=${encodeURIComponent(cursor)}`);
+      if (current.current !== activeId) return;
+      setMsgs(prev => merge(prev, d.messages)); setCursor(d.nextCursor);
+    } catch (err) { toast(err.message); }
+  };
+
   // Load the thread (the server also marks incoming messages as read).
-  const loadThread = (id) =>
-    api.get(`/messages/${id}`).then((d) => { setMsgs(d.messages); refreshStats(); });
+  const loadThread = (id, initial = false) =>
+    api.get(`/messages/${id}`).then((d) => { if (current.current !== id) return; setMsgs(prev => merge(prev, d.messages)); if (initial) setCursor(d.nextCursor); refreshStats(); });
 
   useEffect(() => {
     if (!activeId) return;
-    loadThread(activeId).then(() => convs.reload());
+    setMsgs([]); setCursor(null); setText("");
+    loadThread(activeId, true).then(() => convs.reload()).catch(e => toast(e.message));
   }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live updates over the websocket.
@@ -32,15 +46,17 @@ export default function Messages() {
     const onMessage = (m) => {
       if (m.from === activeId || m.to === activeId) {
         setMsgs((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-        if (m.from === activeId) loadThread(activeId); // mark as read
+        if (m.from === activeId) loadThread(activeId).catch(e => toast(e.message)); // mark as read
       }
       convs.reload();
     };
     socket.on("message:new", onMessage);
-    return () => socket.off("message:new", onMessage);
+    const onRead = ({ ids, readAt }) => setMsgs(prev => prev.map(m => ids.includes(m.id) ? { ...m, readAt } : m));
+    socket.on("message:read", onRead);
+    return () => { socket.off("message:new", onMessage); socket.off("message:read", onRead); };
   }, [socket, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs.length]);
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs.at(-1)?.id]);
 
   const send = async (e) => {
     e.preventDefault();
@@ -49,6 +65,7 @@ export default function Messages() {
     setText("");
     try {
       const d = await api.post(`/messages/${activeId}`, { text: t });
+      if (current.current !== activeId) return;
       setMsgs((prev) => (prev.some((x) => x.id === d.message.id) ? prev : [...prev, d.message]));
     } catch (err) { toast(err.message); setText(t); }
   };
@@ -85,8 +102,9 @@ export default function Messages() {
               </div>
             )}
             <div className="chat-messages" ref={box}>
+              {cursor && <button className="text-link" onClick={older}>Load earlier messages</button>}
               {msgs.map((m) => (
-                <div key={m.id} className={`message ${m.from !== activeId ? "mine" : ""}`}><p>{m.text}</p><time>{clockTime(m.createdAt)}</time></div>
+                <div key={m.id} className={`message ${m.from !== activeId ? "mine" : ""}`}><p>{m.text}</p><time>{clockTime(m.createdAt)} {m.from !== activeId && (m.readAt ? "Read" : "Sent")}</time></div>
               ))}
               {!msgs.length && <div className="empty-state">Say hello and start a conversation.</div>}
             </div>

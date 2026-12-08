@@ -49,6 +49,15 @@ function TeamDetail({ id }) {
   const [pick, setPick] = useState("");
   const t = team.data?.team;
 
+  const remove = async (member) => {
+    const leaving = member.id === me.id;
+    if (!window.confirm(leaving ? "Leave this team?" : "Remove " + member.name + " from this team?")) return;
+    try {
+      await api.del(`/teams/${id}/members/${member.id}`);
+      if (leaving) closeModal(); else team.reload();
+      bump(); toast(leaving ? "You left the team" : "Member removed");
+    } catch (e) { toast(e.message); }
+  };
   const add = async () => {
     if (!pick) return toast("Choose a teammate first");
     try {
@@ -71,6 +80,7 @@ function TeamDetail({ id }) {
               <div className="match-row" key={p.id}>
                 <Avatar p={p} />
                 <div className="person-meta"><strong>{p.name}</strong><small>{p.role}</small></div>
+                {p.id !== t.owner && (me.id === t.owner || p.id === me.id) && <button className='btn btn-soft' onClick={() => remove(p)}>{p.id === me.id ? 'Leave team' : 'Remove'}</button>}
               </div>
             ))}
             {t.owner === me.id && (

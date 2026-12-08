@@ -25,14 +25,18 @@ SkillMesh uses a weighted compatibility algorithm to identify potential collabor
 |---|---:|
 | Skill Compatibility | 30% |
 | Interest Similarity | 25% |
-| Text Similarity (TF-IDF + Cosine Similarity) | 20% |
+| Profile and collaboration-history similarity | 20% |
 | Availability Compatibility | 15% |
 | Role Complementarity | 10% |
 | **Total** | **100%** |
 
 The algorithm produces explainable matching scores, allowing users to understand the factors contributing to their compatibility with other members.
 
-*Note: The current matching implementation uses classical information retrieval techniques rather than a trained machine learning model.*
+A local multinomial Naive Bayes classifier fitted on eight small labeled technical vocabularies estimates topic affinities. The similarity component uses the strongest of lexical overlap, topic similarity, and a smaller signal from accepted collaborators. Availability considers both hours and shared weekdays. The model runs entirely in Node and requires no API key. Its domain vocabulary is intentionally small and ranking quality has not been evaluated on real outcomes.
+
+The default matcher also uses a bundled 16-dimensional latent semantic analysis (LSA) model trained from 40 curated project descriptions. It encodes profiles locally and contributes 70% of the profile similarity signal whenever both profiles contain recognized vocabulary. Retrain the bundled weights with `node server/scripts/train-lsa.js` from the repository root.
+
+For general-purpose pretrained semantic matching, run Ollama, pull `nomic-embed-text`, and set `OLLAMA_URL=http://localhost:11434` on the server. Override the model with `OLLAMA_EMBED_MODEL`. Only role, skills, interests and bio are sent to that endpoint. When it is unavailable the bundled LSA model keeps recommendations working. The Matches page shows the active model.
 
 ## Tech Stack
 
@@ -164,7 +168,7 @@ The demo environment includes scripted users that automatically accept connectio
 
 ## Running Tests
 
-The backend includes eight end-to-end tests that run against a dedicated MongoDB test database (`skillmesh_test`).
+The backend includes matching unit tests and end-to-end tests that run against a dedicated MongoDB test database (`skillmesh_test`).
 
 ```bash
 cd server
@@ -173,20 +177,11 @@ npm test
 
 Ensure MongoDB is running and the test database connection is configured before executing the tests.
 
-## Current Limitations
+## Account email and rate limits
 
-- The matching engine uses TF-IDF and cosine similarity rather than a trained machine learning model.
-- Email verification and password reset functionality are not implemented.
-- API rate limiting has not yet been implemented.
-- Demo accounts use scripted interactions for connection requests and chat responses.
+Set `RESEND_API_KEY` and `MAIL_FROM` (a sender verified with Resend) to enable account emails. Members can verify their address under My Profile or reset their password from Sign In. Codes expire after 15 minutes and can be redeemed once. Password recovery invalidates existing sessions. Existing accounts retain access while email verification is optional.
 
-## Future Improvements
-
-- Integrate semantic embeddings for more context-aware collaborator recommendations.
-- Introduce email verification and password recovery workflows.
-- Implement API rate limiting and additional security controls.
-- Expand automated test coverage.
-- Improve recommendation quality using user feedback and interaction history.
+MongoDB stores shared rate-limit counters with expiring indexes. The API allows 600 requests per IP per minute, authentication allows 45 POST requests per 15 minutes, and email requests share a tighter limit of eight per 15 minutes. Behind a reverse proxy, configure Express trust proxy for the actual trusted network before relying on individual client IP limits.
 
 ---
 

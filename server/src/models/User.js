@@ -7,6 +7,10 @@ const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    emailVerified: { type: Boolean, default: false },
+    sessionVersion: { type: Number, default: 0 },
+    verification: { type: new Schema({ hash: String, expires: Date }, { _id: false }), select: false },
+    recovery: { type: new Schema({ hash: String, expires: Date }, { _id: false }), select: false },
     passwordHash: { type: String, required: true, select: false }, // never returned by default
     role: { type: String, default: "SkillMesh Member", trim: true, maxlength: 100 }, // headline
     bio: { type: String, default: "", maxlength: 500 },

@@ -19,7 +19,7 @@ const loginSchema = z.object({ email: z.string().trim().toLowerCase(), password:
 const COLORS = ["#dce4ff", "#ffe2dd", "#e6dcff", "#d7f3e7", "#fff0ca", "#d6edff", "#f6ddeb"];
 const colorFor = (email) => COLORS[[...email].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 
-const session = (user) => ({ token: signToken(user._id), user: serializeUser(user, { withEmail: true }) });
+const session = (user) => ({ token: signToken(user._id, user.sessionVersion), user: serializeUser(user, { withEmail: true }) });
 
 router.post("/register", async (req, res) => {
   const { name, email, password } = registerSchema.parse(req.body);

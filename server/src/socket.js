@@ -1,6 +1,6 @@
 import { Server } from "socket.io";
 import { env } from "./config/env.js";
-import { verifyToken } from "./middleware/auth.js";
+import { authenticatedUser } from "./middleware/auth.js";
 import User from "./models/User.js";
 
 let io;
@@ -9,9 +9,9 @@ const connections = new Map(); // userId -> number of open tabs
 export function initSocket(httpServer) {
   io = new Server(httpServer, { cors: { origin: env.CLIENT_ORIGIN } });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
-      socket.userId = verifyToken(socket.handshake.auth?.token || "");
+      socket.userId = String((await authenticatedUser(socket.handshake.auth?.token || ""))._id);
       next();
     } catch {
       next(new Error("unauthorized"));
@@ -47,3 +47,5 @@ async function setPresence(id, online) {
 
 export const emitToUser = (userId, event, payload) => io?.to(`user:${userId}`).emit(event, payload);
 export const closeSocket = () => io?.close();
+
+export const disconnectUser = id => io?.in("user:" + id).disconnectSockets(true);

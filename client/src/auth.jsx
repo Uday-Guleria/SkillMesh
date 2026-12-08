@@ -1,9 +1,11 @@
+import AccountCode from "./AccountCode";
 import { useState } from "react";
 import { useApp } from "./store";
 import "./auth.css";
 
 export default function Auth() {
   const { login, register } = useApp();
+  const [recover, setRecover] = useState(false);
   const [signup, setSignup] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,6 +24,9 @@ export default function Auth() {
     } catch (err) { setMsg(err.message); setBusy(false); }
   };
 
+  if (recover) return <main className="auth-page"><section className="auth-card"><h1>Reset your password</h1>
+    <AccountCode email={form.email} onDone={() => { setRecover(false); setMsg("Password updated. Sign in with your new password."); }} />
+    <button onClick={() => setRecover(false)}>Back to sign in</button></section></main>;
   return (
     <div className="auth-page">
       <main className="auth-card">
@@ -45,6 +50,7 @@ export default function Auth() {
           {signup ? "Already have an account? " : "New to SkillMesh? "}
           <button type="button" onClick={() => switchMode(!signup)}>{signup ? "Sign in" : "Create an account"}</button>
         </p>
+        {!signup && <button type="button" onClick={() => setRecover(true)}>Forgot password?</button>}
         <p className="auth-note">Passwords are hashed with bcrypt on the server. Try a demo account: aarav@demo.skillmesh.dev / demo12345</p>
       </main>
     </div>

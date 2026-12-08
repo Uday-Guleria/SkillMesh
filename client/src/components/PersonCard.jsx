@@ -33,12 +33,19 @@ export default function PersonCard({ p, score = false }) {
       <div className="skill-tags">
         {p.skills.slice(0, 4).map((s, i) => <span key={s} className={`tag ${i === 0 ? "red" : ""}`}>{s}</span>)}
       </div>
+      {score && p.breakdown && <details><summary>Why this match?</summary>{Object.entries(p.breakdown).map(([label, points]) => <div key={label}>{label} · {points} points</div>)}</details>}
       <div className="card-foot">
         <span className={p.online ? "online-status" : ""}>
           {p.online ? "● Online" : "○ Offline"} {score && <> · <b>{p.score}% fit</b></>}
         </span>
         <button className="btn btn-soft" onClick={act} disabled={status === "pending_sent"}>{LABEL[status] || LABEL.none}</button>
       </div>
+      {status === "pending_received" && <button className="btn btn-soft" onClick={async () => {
+        try {
+          await api.patch(`/connections/${p.connectionId}`, { status: "declined" });
+          setStatus("none"); bump(); refreshStats();
+        } catch (e) { toast(e.message); }
+      }}>Decline request</button>}
     </article>
   );
 }

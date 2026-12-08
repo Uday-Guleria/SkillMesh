@@ -10,21 +10,21 @@ const WEIGHTS = [
   ["Shared interests", 25, "Topics and goals in common"],
   ["Availability", 15, "Time you can build together"],
   ["Role complement", 10, "Different strengths for a balanced team"],
-  ["Profile similarity", 20, "TF-IDF + cosine similarity of skills, interests and bio"],
+  ["Profile similarity", 20, "Shared vocabulary and predicted technical topics"],
 ];
 
 export default function Matches() {
-  const { setModal, toast, version } = useApp();
+  const { setModal, version } = useApp();
   const matches = useAsync(() => api.get("/matches"), [version]);
 
-  const recalc = async () => { await matches.reload(); toast("Matches recalculated from your profile"); };
+  const recalc = matches.reload;
 
   return (
     <>
       <Heading
         title="Your next great team starts here."
         desc="We score compatibility using skill overlap, shared interests, availability, role balance and text similarity."
-        action={<button className="btn btn-primary" onClick={recalc}>↻ Recalculate matches</button>}
+        action={<button className="btn btn-primary" disabled={matches.loading} onClick={recalc}>↻ Recalculate matches</button>}
       />
       <div className="match-layout">
         <section>
@@ -36,6 +36,7 @@ export default function Matches() {
           </div>
           <div className="people-grid">
             <Status loading={matches.loading && !matches.data} error={matches.error}>
+              {matches.data?.matches.length === 0 && <p>No other profiles yet. Matches appear as people join.</p>}
               {(matches.data?.matches || []).map((p) => <PersonCard key={p.id} p={p} score />)}
             </Status>
           </div>
@@ -43,7 +44,7 @@ export default function Matches() {
         <aside className="panel">
           <div className="panel-head">
             <div><h3>How matching works</h3><p>Transparent compatibility scoring</p></div>
-            <span className="tiny-pill">V2.0</span>
+            <span className="tiny-pill">{matches.data?.model || "Matching model"}</span>
           </div>
           {WEIGHTS.map(([label, n, desc], i) => (
             <div className="skill-row" key={label}>

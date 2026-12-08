@@ -4,7 +4,7 @@ import Heading from "../components/Heading";
 import { splitList } from "../utils/helpers";
 
 export default function Portfolio() {
-  const { me, toast } = useApp();
+  const { me, toast, updateMe } = useApp();
   const [form, setForm] = useState({ name: me.name, role: me.role, bio: me.bio, skills: me.skills.join(", ") });
   const [preview, setPreview] = useState({ name: me.name, role: me.role, bio: me.bio, skills: me.skills });
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -36,7 +36,7 @@ export default function Portfolio() {
             <div className="form-field full"><label>About you</label><textarea value={form.bio} onChange={set("bio")} /></div>
             <div className="form-field full"><label>Skills (comma separated)</label><input className="field" value={form.skills} onChange={set("skills")} /></div>
           </div>
-          <button className="btn btn-primary" style={{ marginTop: 15 }} onClick={update}>Update preview</button>
+          <button className="btn btn-primary" style={{ marginTop: 15 }} onClick={() => { update(); updateMe({ name: form.name.trim(), role: form.role.trim(), bio: form.bio.trim(), skills: splitList(form.skills) }, "Portfolio saved").catch(e => toast(e.message)); }}>Save portfolio</button>
         </section>
         <section className="portfolio-preview">
           <div className="eyebrow">BUILDER · THINKER · TEAMMATE</div>

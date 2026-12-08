@@ -29,14 +29,14 @@ export default function Calendar() {
       <div className="skill-layout">
         <section className="panel">
           <div className="panel-head">
-            <div><h3>{d.toLocaleString("en", { month: "long" })} {year}</h3><p>Sample calendar · event dots are illustrative</p></div>
+            <div><h3>{d.toLocaleString("en", { month: "long" })} {year}</h3><p>Highlighted dates follow your available days</p></div>
             <span className="tiny-pill">THIS MONTH</span>
           </div>
           <div className="calendar-grid">
             {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((x) => <div className="cal-day-name" key={x}>{x}</div>)}
             {cells.map((c, i) => (
               <div key={i} className={`cal-day ${c.dim ? "dim" : ""} ${!c.dim && c.n === d.getDate() ? "today" : ""}`}>
-                {c.n}{!c.dim && [4, 12, 19, 26].includes(c.n) && <><br /><span className="event-dot"></span></>}
+                {c.n}{!c.dim && days.includes(DAYS[(i + 6) % 7]) && <><br /><span className="event-dot"></span></>}
               </div>
             ))}
           </div>

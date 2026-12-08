@@ -55,13 +55,28 @@ router.get("/:userId", async (req, res) => {
   if (!isObjectId(userId)) throw new HttpError(400, "Invalid id");
   const me = req.user._id;
   const conversation = conversationKey(me, userId);
-  const limit = Math.min(Number(req.query.limit) || 50, 100);
+  const limit = z.coerce.number().int().min(1).max(100).default(50).parse(req.query.limit);
   const filter = { conversation };
-  if (req.query.before) filter.createdAt = { $lt: new Date(String(req.query.before)) }; // cursor pagination
+  if (req.query.cursor) {
+    const [stamp, id] = String(req.query.cursor).split("|");
+    const date = new Date(stamp);
+    if (!Number.isFinite(+date) || !isObjectId(id)) throw new HttpError(400, "Invalid message cursor");
+    filter.$or = [{ createdAt: { $lt: date } }, { createdAt: date, _id: { $lt: id } }];
+  } else if (req.query.before) filter.createdAt = { $lt: z.coerce.date().parse(req.query.before) };
 
-  const page = await Message.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
-  await Message.updateMany({ conversation, to: me, readAt: null }, { $set: { readAt: new Date() } });
-  res.json({ messages: page.reverse().map(serializeMessage) });
+  const page = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean();
+  const more = page.length > limit;
+  if (more) page.pop();
+  const last = page.at(-1);
+  const incoming = page.filter(m => String(m.to) === String(me) && !m.readAt);
+  if (incoming.length) {
+    const readAt = new Date();
+    const ids = incoming.map(m => m._id);
+    await Message.updateMany({ _id: { $in: ids }, readAt: null }, { $set: { readAt } });
+    for (const m of incoming) m.readAt = readAt;
+    emitToUser(userId, "message:read", { ids: ids.map(String), readAt });
+  }
+  res.json({ messages: page.reverse().map(serializeMessage), nextCursor: more ? last.createdAt.toISOString() + "|" + last._id : null });
 });
 
 router.post("/:userId", async (req, res) => {

@@ -43,6 +43,7 @@ before(async () => {
 
 after(async () => {
   closeSocket();
+  if (!server) return;
   server.close();
   await mongoose.connection.dropDatabase();
   await disconnectDB();
@@ -186,4 +187,37 @@ test("stats: aggregation + counters; presence follows sockets", async () => {
   const err = await new Promise((res) => bad.on("connect_error", res));
   assert.equal(err.message, "unauthorized");
   bad.close();
+});
+
+test("email verification and password recovery use one-time codes and revoke old sessions", async () => {
+  const user = { name: "Mail Test", email: "mail@example.test", password: "original1" };
+  const session = await api("/api/auth/register", { method: "POST", body: user });
+  const token = session.data.token;
+  const previousFetch = globalThis.fetch;
+  const oldKey = process.env.RESEND_API_KEY, oldFrom = process.env.MAIL_FROM;
+  process.env.RESEND_API_KEY = "test";
+  process.env.MAIL_FROM = "test@example.test";
+  let code;
+  globalThis.fetch = (url, options) => {
+    if (String(url) !== "https://api.resend.com/emails") return previousFetch(url, options);
+    code = JSON.parse(options.body).text.match(/[0-9a-f]{32}$/)[0];
+    return Promise.resolve({ ok: true });
+  };
+  try {
+    const post = (path, body = {}) => api("/api/auth/" + path, { method: "POST", token, body });
+    assert.equal((await post("verification/request")).status, 200);
+    assert.equal((await post("verification/confirm", { code })).status, 200);
+    assert.equal((await post("verification/confirm", { code })).status, 400);
+    assert.equal((await api("/api/auth/me", { token })).data.user.emailVerified, true);
+    assert.equal((await post("recovery/request", { email: user.email })).status, 200);
+    const reset = { email: user.email, code, password: "replacement1" };
+    assert.equal((await post("recovery/confirm", reset)).status, 200);
+    assert.equal((await post("recovery/confirm", reset)).status, 400);
+    assert.equal((await api("/api/auth/me", { token })).status, 401);
+    assert.equal((await post("login", reset)).status, 200);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (oldKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = oldKey;
+    if (oldFrom === undefined) delete process.env.MAIL_FROM; else process.env.MAIL_FROM = oldFrom;
+  }
 });

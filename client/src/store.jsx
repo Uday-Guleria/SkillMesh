@@ -102,6 +102,7 @@ export function AppProvider({ children }) {
 
   const value = {
     me, booting, login, register, logout, updateMe,
+    markEmailVerified: () => setMe(user => user && ({ ...user, emailVerified: true })),
     stats, refreshStats, notifications, markNotificationsRead,
     version, bump, socket, page, setPage, pageLabel: pageLabels[page] || "Overview",
     chatWith, setChatWith, sidebarOpen, setSidebarOpen,

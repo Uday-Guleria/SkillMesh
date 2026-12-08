@@ -7,7 +7,7 @@ export function serializeUser(u, { withEmail = false } = {}) {
   return {
     id: String(o._id),
     name: o.name,
-    ...(withEmail ? { email: o.email } : {}),
+    ...(withEmail ? { email: o.email, emailVerified: !!o.emailVerified } : {}),
     role: o.role,
     bio: o.bio,
     skills: o.skills || [],

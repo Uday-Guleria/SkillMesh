@@ -1,10 +1,11 @@
+import AccountCode from "../AccountCode";
 import { useApp } from "../store";
 import Heading from "../components/Heading";
 import Avatar from "../components/Avatar";
 import { splitList } from "../utils/helpers";
 
 export default function Profile() {
-  const { me, updateMe, toast } = useApp();
+  const { me, updateMe, markEmailVerified, toast } = useApp();
 
   const submit = async (e) => {
     e.preventDefault();
@@ -50,6 +51,7 @@ export default function Profile() {
             <div className="form-field full"><label>Portfolio URL (optional)</label><input name="portfolio" type="url" defaultValue={me.portfolio} placeholder="https://yourportfolio.com" /></div>
             <div className="form-field full"><button className="btn btn-primary">Save profile ↗</button></div>
           </form>
+          {me.emailVerified ? <p>Email verified</p> : <AccountCode verify onDone={markEmailVerified} />}
         </section>
       </div>
     </>
