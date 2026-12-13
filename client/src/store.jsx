@@ -5,7 +5,7 @@ import { api, getToken, setToken } from "./api";
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-const pageLabels = {
+const pageLabels = { board: "Projects & hackathons",
   dashboard: "Overview", discover: "Discover talent", matches: "Team matches",
   teams: "My teams", messages: "Messages", skills: "Skill graph",
   calendar: "Availability", portfolio: "Portfolio studio", profile: "My profile",

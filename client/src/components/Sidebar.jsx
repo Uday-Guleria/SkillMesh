@@ -2,7 +2,7 @@ import { useApp } from "../store";
 
 const workspace = [
   ["dashboard", "⌂", "Overview"], ["discover", "⌕", "Discover talent"], ["matches", "✳", "Team matches"],
-  ["teams", "◇", "My teams"], ["messages", "☏", "Messages"],
+  ["board", "\u25a6", "Projects & hacks"], ["teams", "◇", "My teams"], ["messages", "☏", "Messages"],
 ];
 const growth = [["skills", "◎", "Skill graph"], ["calendar", "▦", "Availability"], ["portfolio", "↗", "Portfolio studio"]];
 

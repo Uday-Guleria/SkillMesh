@@ -83,7 +83,7 @@ function TeamDetail({ id }) {
                 {p.id !== t.owner && (me.id === t.owner || p.id === me.id) && <button className='btn btn-soft' onClick={() => remove(p)}>{p.id === me.id ? 'Leave team' : 'Remove'}</button>}
               </div>
             ))}
-            {t.owner === me.id && (
+            {t.owner === me.id && !t.listed && (
               <div className="form-field" style={{ marginTop: 17 }}>
                 <label>Add a teammate</label>
                 <select className="field" value={pick} onChange={(e) => setPick(e.target.value)}>
@@ -96,7 +96,7 @@ function TeamDetail({ id }) {
             )}
             <div className="modal-actions">
               <button className="btn btn-outline" onClick={closeModal}>Close</button>
-              {t.owner === me.id && <button className="btn btn-primary" onClick={add}>Add member</button>}
+              {t.owner === me.id && !t.listed && <button className="btn btn-primary" onClick={add}>Add member</button>}
             </div>
           </>
         )}

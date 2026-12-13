@@ -52,3 +52,11 @@ test("bundled model ranks related tools without exact overlap and handles unknow
   const scores = scoreMatches(me, others, new Set(), result.similarities);
   assert.ok(scores.get("1").score > scores.get("2").score);
 });
+
+test("board ranks required skills and related topics above unrelated listings", async () => {
+  const { rankListings } = await import("../src/services/matching.js");
+  const teams = ["Java", "Spring", "Figma"].map(skill => ({name:"Build",goal:"",listing:{skills:[skill]}}));
+  const [exact,related,other] = rankListings({skills:["JAVA"],bio:"backend databases"},teams);
+  assert.deepEqual(exact.shared, ["Java"]);
+  assert.ok(exact.score > related.score && related.score > other.score);
+});

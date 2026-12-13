@@ -13,7 +13,8 @@ import Calendar from "./pages/Calendar";
 import Portfolio from "./pages/Portfolio";
 import Profile from "./pages/Profile";
 
-const pages = { dashboard: Dashboard, discover: Discover, matches: Matches, teams: Teams, messages: Messages, skills: Skills, calendar: Calendar, portfolio: Portfolio, profile: Profile };
+import Board from "./pages/Board";
+const pages = { board: Board, dashboard: Dashboard, discover: Discover, matches: Matches, teams: Teams, messages: Messages, skills: Skills, calendar: Calendar, portfolio: Portfolio, profile: Profile };
 
 function Shell() {
   const { me, booting, page, toastMsg, toastShow } = useApp();

@@ -33,6 +33,6 @@ export const serializeMessage = (m) => ({
 
 export const serializeTeam = (t) => ({
   id: String(t._id), name: t.name, goal: t.goal, status: t.status,
-  owner: String(t.owner?._id || t.owner), createdAt: t.createdAt,
+  listed: !!t.listing?.kind, owner: String(t.owner?._id || t.owner), createdAt: t.createdAt,
   members: (t.members || []).map((m) => (m.name ? serializeUser(m) : { id: String(m) })),
 });

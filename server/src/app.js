@@ -10,6 +10,7 @@ import auth from "./routes/auth.js";
 import users from "./routes/users.js";
 import matches from "./routes/matches.js";
 import connections from "./routes/connections.js";
+import board from "./routes/board.js";
 import teams from "./routes/teams.js";
 import messages from "./routes/messages.js";
 import notifications from "./routes/notifications.js";
@@ -29,6 +30,7 @@ export function createApp() {
   app.use("/api/users", users);
   app.use("/api/matches", matches);
   app.use("/api/connections", connections);
+  app.use("/api/board", board);
   app.use("/api/teams", teams);
   app.use("/api/messages", messages);
   app.use("/api/notifications", notifications);

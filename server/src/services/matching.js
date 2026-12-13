@@ -103,3 +103,19 @@ export function scoreMatches(me, others, partners = new Set(), semantic = null) 
   });
   return result;
 }
+
+// Score the entire board together so each listing uses the same IDF weights.
+export function rankListings(user, teams) {
+  const docs = [documentOf(user), ...teams.map(t =>
+    documentOf({ skills: t.listing.skills, bio: t.name + " " + t.goal }))];
+  const vectors = buildVectors(docs);
+  const topics = docs.map(topicVector);
+  const known = new Set(lower(user.skills));
+  return teams.map((team, i) => {
+    const shared = team.listing.skills.filter(s => known.has(s.toLowerCase()));
+    const coverage = shared.length / Math.max(1, team.listing.skills.length);
+    const text = cosine(vectors[0], vectors[i + 1]);
+    const topic = cosine(topics[0], topics[i + 1]);
+    return { shared, score: Math.round(60 * coverage + 25 * text + 15 * topic) };
+  });
+}

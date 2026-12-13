@@ -1,3 +1,5 @@
+import { useState } from "react";
+import TeamChat from "./TeamChat";
 import { api } from "../api";
 import { useApp } from "../store";
 import { useAsync } from "../useAsync";
@@ -8,10 +10,12 @@ import Status from "../components/Status";
 export default function Teams() {
   const { setModal, version } = useApp();
   const teams = useAsync(() => api.get("/teams"), [version]);
+  const [chat, setChat] = useState(null);
   const create = () => setModal({ type: "create-team" });
   const list = teams.data?.teams || [];
   return (
     <>
+      {chat && <TeamChat team={chat} close={() => setChat(null)} />}
       <Heading
         title="Build something real."
         desc="Bring your people together around a shared goal."
@@ -28,7 +32,7 @@ export default function Teams() {
               <p>{t.goal}</p>
               <div className="team-members">{t.members.map((m) => <Avatar key={m.id} p={m} />)}</div>
               <div className="team-bottom">
-                <span>Created {new Date(t.createdAt).toLocaleDateString()}</span>
+                <button className="btn btn-soft" onClick={() => setChat(t)}>Team chat</button>
                 <button className="text-link" onClick={() => setModal({ type: "team-detail", id: t.id })}>Open workspace ↗</button>
               </div>
             </article>

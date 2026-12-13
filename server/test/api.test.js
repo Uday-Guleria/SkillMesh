@@ -221,3 +221,48 @@ test("email verification and password recovery use one-time codes and revoke old
     if (oldFrom === undefined) delete process.env.MAIL_FROM; else process.env.MAIL_FROM = oldFrom;
   }
 });
+
+test("board recruitment, privacy, chat delivery and revocation", async t => {
+  const register = async name => (await api("/api/auth/register", { method:"POST",
+    body:{ name, email:name+"@board.test", password:"secret123" } })).data;
+  const owner = await register("Mira"), guest = await register("Ravi"), third = await register("Dina");
+  const call = (who, path="", body, method=body?"POST":"GET") =>
+    api("/api/board"+path,{ token:who.token, body, method });
+  const fields = { name:"Campus maps", goal:"Map accessible routes", skills:["Java","React"], kind:"Project" };
+  const project = await call(owner,"",fields);
+  assert.equal(project.status,201);
+  assert.equal((await call(owner,"",{...fields,kind:"Hackathon"})).status,400);
+  assert.equal((await call(owner,"",{...fields,kind:"Hackathon",location:"Online",
+    deadline:new Date(Date.now()+86400000).toISOString()})).status,201);
+  const path = "/"+project.data.id;
+  const get = async who => (await call(who)).data.items.find(x=>x.id===project.data.id);
+  const apply = who => call(who,path+"/apply",{ pitch:"I can build the API" });
+  assert.equal((await apply(owner)).status,409);
+  assert.equal((await apply(guest)).status,201);
+  assert.equal((await apply(guest)).status,409);
+  assert.equal((await apply(third)).status,201);
+  assert.deepEqual((await get(guest)).applications,[]);
+  const [a,b] = (await get(owner)).applications;
+  const review = (who,id,status="accepted") => call(who,path+"/review",{id,status});
+  assert.equal((await review(third,a.id)).status,404);
+  assert.equal((await review(owner,b.id,"rejected")).status,200);
+  assert.equal((await call(third,path+"/chat")).status,403);
+  assert.equal((await review(owner,a.id)).status,200);
+  assert.equal((await review(owner,a.id)).status,404);
+  assert.equal((await get(guest)).member,true);
+  const socket = connectSocket(base,{auth:{token:guest.token},transports:["websocket"]});
+  t.after(async () => {
+    socket.close();
+    await waitFor(() => mongoose.models.User.exists({ _id: guest.user.id, online: false }));
+  });
+  let received;
+  socket.on("team:message",m=>received=m);
+  await waitFor(()=>socket.connected);
+  assert.equal((await call(owner,path+"/chat",{text:"Welcome"})).status,201);
+  await waitFor(()=>received);
+  assert.equal(received.text,"Welcome");
+  assert.equal((await call(guest,path+"/chat")).data.messages[0]._id,received._id);
+  assert.equal((await api("/api/teams"+path+"/members/"+guest.user.id,{method:"DELETE",token:owner.token})).status,200);
+  assert.equal((await call(guest,path+"/chat",{text:"blocked"})).status,403);
+  assert.equal((await call(guest,path+"/chat")).status,403);
+});

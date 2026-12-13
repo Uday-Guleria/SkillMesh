@@ -51,9 +51,9 @@ router.post("/:id/members", async (req, res) => {
   if (!newcomer) throw new HttpError(404, "User not found");
   // owner check + $addToSet (no duplicates) in a single atomic update
   const team = await Team.findOneAndUpdate(
-    { _id: req.params.id, owner: req.user._id }, { $addToSet: { members: userId } }, { new: true }
+    { _id: req.params.id, owner: req.user._id, "listing.kind": { $exists: false } }, { $addToSet: { members: userId } }, { new: true }
   ).populate("members", MEMBER_FIELDS);
-  if (!team) throw new HttpError(403, "Only the team owner can add members");
+  if (!team) throw new HttpError(403, "Only owners of private teams can add directly. For public listings, review applications instead.");
   await notify(userId, { type: "team", icon: "◇", title: `${req.user.name} added you to ${team.name}`, detail: team.goal });
   await notify(req.user._id, { type: "team", icon: "◇", title: `${newcomer.name} joined ${team.name}`, detail: "Your team is growing." });
   res.json({ team: serializeTeam(team) });
