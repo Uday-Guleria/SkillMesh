@@ -1,6 +1,7 @@
 import account from "./routes/account.js";
 import { limitRequests } from "./middleware/limits.js";
 import express from "express";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
@@ -18,6 +19,7 @@ import stats from "./routes/stats.js";
 
 export function createApp() {
   const app = express();
+  if (process.env.RENDER === "true") app.set("trust proxy", 1);
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_ORIGIN }));
   app.use(express.json({ limit: "100kb" }));
@@ -36,6 +38,12 @@ export function createApp() {
   app.use("/api/notifications", notifications);
   app.use("/api/stats", stats);
 
+  if (env.isProd) {
+    const dist = fileURLToPath(new URL("../../client/dist/", import.meta.url));
+    app.use("/api", notFound);
+    app.use(express.static(dist));
+    app.get(/^(?!\/assets\/).*/, (_req, res) => res.sendFile("index.html", { root: dist }));
+  }
   app.use(notFound);
   app.use(errorHandler);
   return app;
